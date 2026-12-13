@@ -2,24 +2,63 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Used. / Student campaign concept</title><meta name="robots" content="noindex,nofollow"><meta name="description" content="Student advertising concept for recycled water. The packaging, including the example test panel, is a design mockup.">
 <style>
 *{box-sizing:border-box}body,main{background:#000;color:white;margin:0;overflow:hidden;font:17px/1.7 'Helvetica Neue',Arial,sans-serif}main{position:fixed;inset:0;display:grid;place-items:center;cursor:none;user-select:none;touch-action:manipulation}video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden;background:#000;pointer-events:none}#error{position:absolute}
-</style>
-<main aria-label="Used. Press Space or click to start."><video preload="auto" playsinline disablepictureinpicture src="presentation.mp4?v=10" id="full"></video><video preload="auto" playsinline disablepictureinpicture src="scenes.mp4?v=10" id="reel"></video><audio preload="auto" src="voice-60.m4a?v=10"></audio><audio preload="auto" src="voice-65.m4a?v=10"></audio>
-<div id="error"></div></main>
+#park,#prom,#curtain{width:min(100vw,177.777778vh);height:min(100vh,56.25vw);margin:auto;object-fit:cover;inset:0;position:absolute;pointer-events:none}#error{z-index:3}</style>
+<main aria-label="Used. Press Space or click to start."><video preload="auto" playsinline disablepictureinpicture src="presentation.mp4?v=10b" id="full"></video><video preload="auto" playsinline muted disablepictureinpicture src="scenes.mp4?v=10b" id="reel"></video><audio preload="auto" src="voice-60.m4a?v=10b"></audio><audio preload="auto" src="voice-65.m4a?v=10b"></audio>
+<video id="park" loop muted playsinline preload="auto" disablepictureinpicture src="park.mp4?v=10b"></video><video id="prom" loop muted playsinline preload="auto" disablepictureinpicture src="promenade.mp4?v=10b"></video><video id="end" playsinline preload="auto" disablepictureinpicture src="brontosaurus.mp4?v=10b"></video><canvas id="curtain" width="1920" height="1080"></canvas><div id="error"></div></main>
 <script>
-const stops=[119, 240, 382, 544, 767, 999, 1525].map(f=>(f+.25)/48);
+const stops=[119,240,382,544,624].map(f=>(f+.25)/48);
 const full=document.querySelector('#full'),reel=document.querySelector('#reel'),main=document.querySelector('main'),voices=[...document.querySelectorAll('audio')],errorBox=document.querySelector('#error');
 const names=['film','owners','friends','parents','wall','expo','santa','choice'];
 const autoTimes=[0,27,33.58,37.23,41.29,44.79,49.56,54.23];
 let manual=true,duration=60,voiced=false,active=false,step=-1,moving=false,queued=false,suspended=false,loopID=0;
-const both=[full,reel];
-const current=()=>manual&&step>0?reel:full;
+const park=document.querySelector('#park'),prom=document.querySelector('#prom'),end=document.querySelector('#end'),both=[full,reel,park,prom,end];
+const curtain=document.querySelector('#curtain'),g=curtain.getContext('2d');
+const art=['expo.jpg?v=10b','santa.jpg?v=10b'].map(url=>{const im=new Image;im.src=url;return im});
+let visible=full,phase='idle',mark=0,last=null;
+const current=()=>visible;
 const stopAudio=()=>voices.forEach(v=>v.pause());
+const clamp=t=>Math.min(1,Math.max(t,0));
+function swing(t){const u=clamp(t);return u*u*u*(10+u*(-15+6*u))}
+function paint(i,apart,alpha){
+ g.clearRect(0,0,1920,1080);
+ if(alpha>0){
+  g.save();g.globalAlpha=alpha;g.translate(0,45*(1-alpha));
+  let shade=g.createLinearGradient(0,802,0,1080);
+  shade.addColorStop(0,'#00000000');shade.addColorStop(.76,'#0000009a');shade.addColorStop(1,'#000000d6');
+  g.fillStyle=shade;g.fillRect(0,720,1920,360);g.fillStyle='white';
+  g.font='700 58px "Helvetica Neue",Helvetica,Arial,sans-serif';g.letterSpacing='-2.7px';
+  g.fillText(i?'Third Street Promenade, Santa Monica':'Exposition Park',68,1002);
+  g.textAlign='right';g.font='500 48px "Helvetica Neue",Helvetica,Arial,sans-serif';g.letterSpacing='-1.3px';
+  g.fillText(i?'April 24–25':'April 17–18',1852,1002);g.restore()
+ }
+ if(apart<1&&art[i].naturalWidth>0)for(let j=0;j<2;j++){
+  let sign=j*2-1;
+  g.save();g.translate(960+sign*1005*apart,540);g.rotate(sign*.042*apart);
+  g.shadowColor='rgba(0,0,0,.38)';g.shadowBlur=34*apart;g.shadowOffsetX=-sign*8*apart;
+  g.drawImage(art[i],960*j,0,960,1080,960*(j-1),-540,960,1080);
+  g.restore()
+ }
+}
 function display(){
  for(const el of both)el.style.visibility=(active&&current()===el)?'visible':'hidden';
+ if(!manual||step<5||step>6||!active)g.clearRect(0,0,1920,1080)
 }
-function safePlay(v){v.play().catch(err=>{if(err.name!=='AbortError')errorBox.textContent='Playback failed. Press R and try again, or use the MP4.'})}
-function clear(){cancelAnimationFrame(loopID);stopAudio();for(let v of both){v.pause();v.playbackRate=1}moving=false;queued=false;suspended=false}
-function reset(){clear();active=false;step=-1;full.currentTime=0;reel.currentTime=0;errorBox.textContent='';display()}
+function safePlay(v){v.play().catch(err=>{if(err.name!=='AbortError'&&v===visible)errorBox.textContent='Playback failed. Press R and try again, or use the MP4.'})}
+function show(v,rewind=false){
+ if(visible!==v)visible.pause();
+ visible=v;
+ if(rewind)v.currentTime=0;
+ display();safePlay(v)
+}
+function clear(){
+ cancelAnimationFrame(loopID);stopAudio();for(let v of both){v.pause();v.playbackRate=1}
+ moving=false;queued=false;suspended=false;phase='idle';last=null;mark=0
+}
+function reset(){
+ clear();active=false;step=-1;visible=full;
+ for(let v of both)if(v.currentTime)v.currentTime=0;
+ errorBox.textContent='';display()
+}
 function timedSync(){
  const t=full.currentTime, finale=2603/48;
  const speed=duration===60?1307/1067:1;
@@ -30,51 +69,79 @@ function timedSync(){
  if(Math.abs(v.currentTime-target)>.095)v.currentTime=target;
  if(v.paused&&target<duration-27-.05)safePlay(v)
 }
+
+function enter(i){
+ step=i;phase='opening';mark=0;last=null;moving=true;
+ paint(i-5,0,0);show(i===5?park:prom,true)
+}
+function finish(){
+ moving=false;phase='idle';
+ if(queued){queued=false;advance()}
+}
 function tick(){
  cancelAnimationFrame(loopID);
  if(!active||suspended||!moving)return;
- if(manual){
+ const now=performance.now(),dt=last===null?0:Math.min(.08,(now-last)/1000);last=now;
+ if(!manual){
+  timedSync();if(full.ended){stopAudio();finish();return}
+ }else if(phase==='closing'){
+  mark+=dt;paint(0,1,1-swing(mark/.33));
+  if(art[1].naturalWidth)for(let j=0;j<2;j++){
+   let ap=1-swing(mark/.55),sign=j*2-1;
+   g.save();g.translate(960+sign*1005*ap,540);g.rotate(sign*.042*ap);g.drawImage(art[1],960*j,0,960,1080,960*(j-1),-540,960,1080);g.restore()
+  }
+  if(mark>=.58&&art[1].naturalWidth)enter(6)
+ }else if(phase==='opening'){
+  if(visible.readyState>=2&&!visible.seeking&&art[step-5].naturalWidth)mark+=dt;
+  const hold=step===6?.22:.045;
+  paint(step-5,swing((mark-hold)/.64),swing((mark-hold-.32)/.46));
+  if(mark>=hold+.8){
+   phase='loop';moving=false;last=null;paint(step-5,1,1);
+   if(queued){queued=false;advance()}return
+  }
+ }else if(step===7){
+  if(end.ended){finish();return}
+ }else{
   let v=current(),target=step===0?27:stops[step-1];
   if(v.currentTime>=target-.005||v.ended){
    v.pause();v.playbackRate=1;
-   if(v.currentTime>target+.062)v.currentTime=target;
-   moving=false;
-   if(queued){queued=false;advance()}
-   return
+   if(step===5){enter(5)}
+   else{if(v.currentTime>target+.062)v.currentTime=target;finish();return}
   }
- }else{
-  timedSync();
-  if(full.ended){moving=false;stopAudio();return}
  }
  loopID=requestAnimationFrame(tick)
 }
 function pauseOrResume(){
- if(!active||!moving)return;
- if(suspended){suspended=false;safePlay(current());tick()}
+ if(!active||(!moving&&phase!=='loop'))return;
+ if(suspended){suspended=false;last=null;safePlay(current());tick()}
  else{suspended=true;current().pause();stopAudio();cancelAnimationFrame(loopID)}
 }
 function advance(){
  if(!manual){
   if(moving){pauseOrResume();return}
   if(full.ended)full.currentTime=0;
-  active=true;moving=true;display();safePlay(full);tick();return
+  active=true;moving=true;visible=full;display();safePlay(full);tick();return
  }
  if(suspended){pauseOrResume();return}
- if(step>=stops.length)return;
+ if(step>=7)return;
  if(moving){
-  if(queued)return;
-  queued=true;
-  if(step>0)reel.playbackRate=1.2;
+  if(queued)return;queued=true;
+  if(current()===reel)reel.playbackRate=1.2;
   return
  }
- step++;active=true;moving=true;display();
- const v=current();v.playbackRate=1;safePlay(v);tick()
+ step++;active=true;moving=true;last=null;mark=0;
+ if(step===6)phase='closing';
+ else if(step===7){phase='finale';show(end,true)}
+ else{phase='playing';show(step===0?full:reel)}
+ tick()
 }
 function goToStop(i){
  if(i<0){reset();return}
  clear();step=i;active=true;
- if(i===0){full.currentTime=27;reel.currentTime=0}
- else reel.currentTime=stops[i-1];
+ if(i===0){visible=full;full.currentTime=27;reel.currentTime=0}
+ else if(i<=4){visible=reel;reel.currentTime=stops[i-1]}
+ else if(i===5||i===6){phase='loop';paint(i-5,1,1);show(i===5?park:prom,true);return}
+ else{phase='finale';moving=true;show(end,true);tick();return}
  display()
 }
 function skip(dir){
