@@ -1,13 +1,13 @@
 <!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Used. / Student campaign concept</title><meta name="robots" content="noindex,nofollow"><meta name="description" content="Student advertising concept for recycled water. The packaging, including the example test panel, is a design mockup.">
 <style>
-*{box-sizing:border-box}body,main{background:#000;color:white;margin:0;overflow:hidden;font:17px/1.7 'Helvetica Neue',Arial,sans-serif}main{position:fixed;inset:0;display:grid;place-items:center;cursor:pointer;user-select:none;touch-action:manipulation}main:fullscreen,main.playing{cursor:none}video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden;background:#000;pointer-events:none}#hint{position:relative;color:#b4b4b4;text-align:center;padding:20px;font-size:clamp(14px,1.4vw,20px)}#hint b{color:white;font-weight:500;display:block;margin:.8em auto;font-size:1.48em;letter-spacing:-.035em}#controls{margin-top:2em;color:#888}#hint[hidden],main:fullscreen #hint{display:none}#error{position:absolute}#hint span{color:#fff}
+*{box-sizing:border-box}body,main{background:#000;color:white;margin:0;overflow:hidden;font:17px/1.7 'Helvetica Neue',Arial,sans-serif}main{position:fixed;inset:0;display:grid;place-items:center;cursor:none;user-select:none;touch-action:manipulation}video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden;background:#000;pointer-events:none}#error{position:absolute}
 </style>
-<main><video preload="auto" playsinline disablepictureinpicture src="presentation.mp4" id="full"></video><video preload="auto" playsinline muted disablepictureinpicture src="scenes.mp4" id="reel"></video><audio preload="auto" src="voice-60.m4a"></audio><audio preload="auto" src="voice-65.m4a"></audio>
-<div id="hint"><b id="mode"></b><div id="keys"></div><div id="controls">M &nbsp; Manual &nbsp; · &nbsp; T &nbsp; Timed 60 / 65 &nbsp; · &nbsp; V &nbsp; Rehearsal voice<br>F &nbsp; Fullscreen &nbsp; · &nbsp; P &nbsp; Pause &nbsp; · &nbsp; R &nbsp; Reset</div></div><div id="error"></div></main>
+<main aria-label="Used. Press Space or click to start."><video preload="auto" playsinline disablepictureinpicture src="presentation.mp4" id="full"></video><video preload="auto" playsinline muted disablepictureinpicture src="scenes.mp4" id="reel"></video><audio preload="auto" src="voice-60.m4a"></audio><audio preload="auto" src="voice-65.m4a"></audio>
+<div id="error"></div></main>
 <script>
 const stops=[119, 240, 382, 544, 767, 999, 1138].map(f=>(f+.25)/48);
-const full=document.querySelector('#full'),reel=document.querySelector('#reel'),main=document.querySelector('main'),voices=[...document.querySelectorAll('audio')],hint=document.querySelector('#hint'),errorBox=document.querySelector('#error');
+const full=document.querySelector('#full'),reel=document.querySelector('#reel'),main=document.querySelector('main'),voices=[...document.querySelectorAll('audio')],errorBox=document.querySelector('#error');
 const names=['film','owners','friends','parents','wall','expo','santa','choice'];
 const autoTimes=[0,27,33.45,38.31,43.22,46.73,52.53,57.76];
 let manual=true,duration=60,voiced=false,active=false,step=-1,moving=false,queued=false,suspended=false,loopID=0;
@@ -15,10 +15,6 @@ const both=[full,reel];
 const current=()=>manual&&step>0?reel:full;
 const stopAudio=()=>voices.forEach(v=>v.pause());
 function display(){
- hint.hidden=active;
- main.classList.toggle('playing',active);
- document.querySelector('#mode').textContent=manual?'Manual presentation':(voiced?'Narrated rehearsal':'Timed presentation')+' · '+duration+' seconds';
- document.querySelector('#keys').innerHTML=manual?'<span>Click, Space or →</span> to start and advance &nbsp; · &nbsp; <span>←</span> to go back<br>Each scene plays through and holds.':'<span>Click or Space</span> to play and pause &nbsp; · &nbsp; <span>← →</span> to jump between scenes';
  for(const el of both)el.style.visibility=(active&&current()===el)?'visible':'hidden';
 }
 function safePlay(v){v.play().catch(err=>{if(err.name!=='AbortError')errorBox.textContent='Playback failed. Press R and try again, or use the MP4.'})}
