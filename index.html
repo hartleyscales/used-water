@@ -3,13 +3,13 @@
 <style>
 *{box-sizing:border-box}body,main{background:#000;color:white;margin:0;overflow:hidden;font:17px/1.7 'Helvetica Neue',Arial,sans-serif}main{position:fixed;inset:0;display:grid;place-items:center;cursor:none;user-select:none;touch-action:manipulation}video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden;background:#000;pointer-events:none}#error{position:absolute}
 </style>
-<main aria-label="Used. Press Space or click to start."><video preload="auto" playsinline disablepictureinpicture src="presentation.mp4" id="full"></video><video preload="auto" playsinline muted disablepictureinpicture src="scenes.mp4" id="reel"></video><audio preload="auto" src="voice-60.m4a"></audio><audio preload="auto" src="voice-65.m4a"></audio>
+<main aria-label="Used. Press Space or click to start."><video preload="auto" playsinline disablepictureinpicture src="presentation.mp4?v=10" id="full"></video><video preload="auto" playsinline disablepictureinpicture src="scenes.mp4?v=10" id="reel"></video><audio preload="auto" src="voice-60.m4a?v=10"></audio><audio preload="auto" src="voice-65.m4a?v=10"></audio>
 <div id="error"></div></main>
 <script>
-const stops=[119, 240, 382, 544, 767, 999, 1138].map(f=>(f+.25)/48);
+const stops=[119, 240, 382, 544, 767, 999, 1525].map(f=>(f+.25)/48);
 const full=document.querySelector('#full'),reel=document.querySelector('#reel'),main=document.querySelector('main'),voices=[...document.querySelectorAll('audio')],errorBox=document.querySelector('#error');
 const names=['film','owners','friends','parents','wall','expo','santa','choice'];
-const autoTimes=[0,27,33.45,38.31,43.22,46.73,52.53,57.76];
+const autoTimes=[0,27,33.58,37.23,41.29,44.79,49.56,54.23];
 let manual=true,duration=60,voiced=false,active=false,step=-1,moving=false,queued=false,suspended=false,loopID=0;
 const both=[full,reel];
 const current=()=>manual&&step>0?reel:full;
@@ -21,10 +21,12 @@ function safePlay(v){v.play().catch(err=>{if(err.name!=='AbortError')errorBox.te
 function clear(){cancelAnimationFrame(loopID);stopAudio();for(let v of both){v.pause();v.playbackRate=1}moving=false;queued=false;suspended=false}
 function reset(){clear();active=false;step=-1;full.currentTime=0;reel.currentTime=0;errorBox.textContent='';display()}
 function timedSync(){
- let t=full.currentTime,r=t>=27?38/(duration-27):1;
+ const t=full.currentTime, finale=2603/48;
+ const speed=duration===60?1307/1067:1;
+ const r=t>=27&&t<finale?speed:1;
  if(full.playbackRate!==r) full.playbackRate=r;
  if(t<27||!voiced||full.paused||full.ended||full.seeking||full.readyState<3){stopAudio();return}
- let v=voices[duration===60?0:1],target=(t-27)/r;
+ let v=voices[duration===60?0:1],target=(Math.min(t,finale)-27)/speed+Math.max(0,t-finale);
  if(Math.abs(v.currentTime-target)>.095)v.currentTime=target;
  if(v.paused&&target<duration-27-.05)safePlay(v)
 }
@@ -89,7 +91,7 @@ function choose(key){
  display()
 }
 function jump(){
- const name=location.hash.slice(1).split('.')[0],n=names.indexOf(name);
+ const name=location.hash.slice(1).split('.')[0],n=name==='closer'?7:names.indexOf(name);
  if(n<0)return;
  reset();manual=true;voiced=false;
  if(n===0){step=0;active=true;display()}else goToStop(n)
