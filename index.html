@@ -16,6 +16,7 @@ const curtain=document.querySelector('#curtain'),g=curtain.getContext('2d');
 const art=['expo.jpg?v=10b','santa.jpg?v=10b'].map(url=>{const im=new Image;im.src=url;return im});
 let visible=full,phase='idle',mark=0,last=null;
 const current=()=>visible;
+full.preservesPitch=true;
 const stopAudio=()=>voices.forEach(v=>v.pause());
 const clamp=t=>Math.min(1,Math.max(t,0));
 function swing(t){const u=clamp(t);return u*u*u*(10+u*(-15+6*u))}
@@ -47,6 +48,7 @@ function safePlay(v){v.play().catch(err=>{if(err.name!=='AbortError'&&v===visibl
 function show(v,rewind=false){
  if(visible!==v)visible.pause();
  visible=v;
+ if(v===end){v.preservesPitch=true;v.playbackRate=1.2}
  if(rewind)v.currentTime=0;
  display();safePlay(v)
 }
@@ -62,10 +64,10 @@ function reset(){
 function timedSync(){
  const t=full.currentTime, finale=2603/48;
  const speed=duration===60?1307/1067:1;
- const r=t>=27&&t<finale?speed:1;
+ const r=t>=finale?1.2:t>=27?speed:1;
  if(full.playbackRate!==r) full.playbackRate=r;
  if(t<27||!voiced||full.paused||full.ended||full.seeking||full.readyState<3){stopAudio();return}
- let v=voices[duration===60?0:1],target=(Math.min(t,finale)-27)/speed+Math.max(0,t-finale);
+ let v=voices[duration===60?0:1],target=(Math.min(t,finale)-27)/speed+Math.max(0,t-finale)/1.2;
  if(Math.abs(v.currentTime-target)>.095)v.currentTime=target;
  if(v.paused&&target<duration-27-.05)safePlay(v)
 }
